@@ -194,7 +194,7 @@ func TestPwnablePageHasNoRefreshFuzzingTransition(t *testing.T) {
 	}
 	locked := request(t, a, http.MethodGet, "/missions/fuzzing", nil, adminCookie(a))
 	if locked.Code != http.StatusForbidden {
-		t.Fatalf("FUZZING opened before ret2win completion: %d", locked.Code)
+		t.Fatalf("FUZZING opened before PWNABLE completion: %d", locked.Code)
 	}
 	if err := a.store.Complete("m4_pwn"); err != nil {
 		t.Fatal(err)
@@ -202,6 +202,30 @@ func TestPwnablePageHasNoRefreshFuzzingTransition(t *testing.T) {
 	unlocked := request(t, a, http.MethodGet, "/missions/fuzzing", nil, adminCookie(a))
 	if unlocked.Code != http.StatusOK || !strings.Contains(unlocked.Body.String(), "퍼징 자료 해제") {
 		t.Fatal("the existing PWNABLE button did not open FUZZING after external completion")
+	}
+}
+
+func TestBeginnerStackOverflowProofUnlocksPwnable(t *testing.T) {
+	a := testApp(t)
+	if err := a.store.Complete("m3_network"); err != nil {
+		t.Fatal(err)
+	}
+	oldProof := httptest.NewRequest(http.MethodGet, "http://127.0.0.1:18087/api/pwn/unlock", nil)
+	oldProof.Header.Set("X-CodeCure-Proof", "ret2win-v1")
+	oldResult := httptest.NewRecorder()
+	a.Handler().ServeHTTP(oldResult, oldProof)
+	if oldResult.Code != http.StatusForbidden {
+		t.Fatalf("legacy ret2win proof unexpectedly accepted: %d", oldResult.Code)
+	}
+	proof := httptest.NewRequest(http.MethodGet, "http://127.0.0.1:18087/api/pwn/unlock", nil)
+	proof.Header.Set("X-CodeCure-Proof", "stack-overflow-v1")
+	result := httptest.NewRecorder()
+	a.Handler().ServeHTTP(result, proof)
+	if result.Code != http.StatusOK || !strings.Contains(result.Body.String(), "DIAGNOSTIC MATERIAL CODE: CC-") {
+		t.Fatalf("beginner stack overflow proof failed: %d %s", result.Code, result.Body.String())
+	}
+	if !a.store.Snapshot().Completed["m4_pwn"] {
+		t.Fatal("beginner stack overflow did not complete PWNABLE")
 	}
 }
 

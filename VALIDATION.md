@@ -4,7 +4,7 @@
 
 ## 실제 실행한 검증
 
-- 웹 흐름 개편 전 Windows 배포본에서 로그인 → 관리자 세션 재사용 → 관리자 PCAP → HTTP 객체 추출 → Windows PE ret2win → 번들 AFL++ 90초 → SIGSEGV 139 재현 → DFIR → `Samsung / Galaxy S26` 최종 제출까지 단일 실행에서 8/8 통합 완주. 웹 흐름 개편 후에는 아래의 실제 Edge Phase 1 검증과 전체 자동 회귀 테스트를 다시 수행함
+- 이전 Windows 배포본에서 로그인 → 관리자 세션 재사용 → 관리자 PCAP → HTTP 객체 추출 → PWNABLE → 번들 AFL++ 90초 → SIGSEGV 139 재현 → DFIR → `Samsung / Galaxy S26` 최종 제출까지 단일 실행에서 8/8 통합 완주. 웹 및 입문형 BOF 개편 후에는 각 변경 단계의 실제 실행 검증과 전체 자동 회귀 테스트를 다시 수행함
 - 통합 완주에서 동적 값이 실제로 이어짐을 확인: `ccdiag-ddc36fbc.exe`, `CC-c21dfd4dad`, PID `4595`, 등록 ID `DEV-a8a3d1ec7fa2`
 - 통합 완주 후 서버를 재시작해 진행 상태 8/8 유지와 이전 관리자 세션 무효화 확인
 - `go test ./...`: portal/auth, PCAP TCP 재조립 및 객체 해시, fuzz package/조건, DFIR 20개 레코드 연결 테스트 통과
@@ -21,7 +21,7 @@
 - `cc_lab_context`는 로그인 시 만료되고 새 XSS 흐름의 `document.cookie`에는 실제 `cc_review_session`만 나타나도록 구현 및 자동 검증
 - 담당자 세션 확인란의 임의값은 401, 현재 실행에서 발급된 담당자 세션은 303 및 관리자 대시보드 전환 확인
 - 생성 PCAPNG를 OS `file`이 pcapng 1.0으로 인식; 자체 TCP 재조립 테스트에서 PE SHA-256 일치
-- Windows PE 및 Linux ELF에서 실제 saved return address overwrite로 `unlock_debug()` 실행 성공
+- 개편한 Windows PE와 Linux ELF 양쪽에서 메뉴 2에 `A` 80개를 입력해 64바이트 스택 버퍼 뒤의 무결성 마커를 실제 덮고, `unlock_debug()`가 같은 실행별 코드 `CC-270b3f554c`를 출력하는 것까지 확인
 - Windows PE: NX 유지, DYNAMIC_BASE/stack protector는 해당 파일 빌드에서만 비활성화
 - AFL++ 4.09c 15초 실행: 14,822 executions, unique crash 1, 재현 종료 상태 139
 - 배포 ZIP의 번들 AFL++로 5초 실행: 4,792 executions, unique crash 1, 재현 종료 상태 139

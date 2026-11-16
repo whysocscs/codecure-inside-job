@@ -42,16 +42,21 @@
 
 ## PWNABLE
 
-현재 릴리스 아티팩트:
+현재 기본 문제는 입문형 Stack BOF입니다. 메뉴 2의 64바이트 `description` 바로 뒤에 8바이트 무결성 마커가 있으며, 긴 입력이 마커를 바꾸면 실제 숨겨진 `unlock_debug()`가 실행됩니다.
 
-- Windows x64: saved RIP offset 88, `unlock_debug = 0x14000177f`
-- Linux x86-64: saved RIP offset 88, `unlock_debug = 0x401538`
+권장 풀이:
 
-Windows 예시 생성 논리: `b"2\r\n" + b"A"*88 + p64(0x14000177f)`. Windows x64 `ret` 진입 정렬을 위해 `unlock_debug`에 ABI alignment/shadow-space trampoline이 있습니다. 함수는 셸을 실행하지 않고 `127.0.0.1:8087/api/pwn/unlock`에 증명을 보낸 뒤 seed 파생 코드를 출력합니다.
+1. 프로그램을 실행하고 메뉴 `2` 선택
+2. `A` 80개 입력
+3. `[!] Stack buffer integrity marker overwritten.` 확인
+4. `unlock_debug()`가 `127.0.0.1:8087/api/pwn/unlock`에 `stack-overflow-v1` 증명을 전송
+5. 실행별 `DIAGNOSTIC MATERIAL CODE: CC-...` 획득
+
+주소 계산과 saved RIP 덮어쓰기는 기본 성공 조건이 아닙니다. 함수 심볼과 스택 보호기 비활성 빌드는 유지되므로 고급 수업에서는 별도의 ret2win 확장 분석을 진행할 수 있습니다.
 
 ## AFL++ FUZZING
 
-ret2win 코드로 ZIP을 받습니다. `run_afl.sh`는 시스템 AFL++ 또는 번들된 AFL++ 4.09c를 실행합니다. seed의 6~7번 바이트가 little-endian length입니다. 32보다 크고 4096 이하인 값은 32바이트 버퍼 뒤 guard page를 침범해 SIGSEGV가 납니다. 테스트에서는 첫 충돌이 보통 1초 안에 발견됐습니다.
+Stack BOF로 얻은 코드로 ZIP을 받습니다. `run_afl.sh`는 시스템 AFL++ 또는 번들된 AFL++ 4.09c를 실행합니다. seed의 6~7번 바이트가 little-endian length입니다. 32보다 크고 4096 이하인 값은 32바이트 버퍼 뒤 guard page를 침범해 SIGSEGV가 납니다. 테스트에서는 첫 충돌이 보통 1초 안에 발견됐습니다.
 
 ## DFIR
 

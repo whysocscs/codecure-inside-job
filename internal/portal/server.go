@@ -476,9 +476,11 @@ func (a *App) pwnableMission(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	values := game.ValuesFor(st)
-	body := `<section class="page-head"><p class="eyebrow">MISSION 04 · PWNABLE</p><h1>CodeCure Diagnostic Utility</h1><p>기기 설명 입력의 스택 프레임을 분석하고 반환 주소를 <code>unlock_debug()</code>로 덮어쓰세요.</p></section>`
-	body += handoffPanel("PCAP에서 추출한 "+values.ArtifactName, "CC-317 / E-0001 등록 점검에 사용된 CodeCure Diagnostic Utility", "기기 설명 처리기의 ret2win으로 등록 파서 자료 해제 코드 획득", "", "")
-	body += `<div class="grid two"><section class="panel"><h2>Windows x64 대상</h2><p>PCAP에서 추출한 PE32+ 실행 파일이 실제 대상입니다. ASLR과 스택 보호기는 이 교육용 바이너리에 한해 빌드 시 비활성화되어 있으며, 운영체제 전역 설정은 변경하지 않습니다. NX는 켜져 있습니다.</p><p>프로그램을 시작한 뒤 메뉴 2를 선택하고, 디버거에서 버퍼부터 저장된 반환 주소까지의 오프셋과 <code>unlock_debug</code> 주소를 확인하세요.</p></section><section class="panel"><h2>Linux/macOS 보조 경로</h2><p>Linux x86-64용 동일 소스 빌드도 제공합니다. macOS 네이티브 동작은 보장하지 않으며 Docker 없는 macOS에서는 이 PWN 단계를 완료했다고 주장하지 않습니다.</p><a class="button" href="/missions/pwnable/linux">Linux 대상 다운로드</a></section></div><section class="panel"><p class="eyebrow">SUCCESS SIGNAL</p><h2>진단 자료 해제 코드</h2><p><code>unlock_debug()</code> 호출에 성공하면 프로그램이 이 로컬 서버에서 실행별 코드를 받아 출력합니다. 코드는 실행 파일에 평문으로 들어 있지 않습니다.</p></section>`
+	body := `<section class="page-head"><p class="eyebrow">MISSION 04 · PWNABLE</p><h1>CodeCure Diagnostic Utility</h1><p>기기 설명의 64바이트 스택 버퍼보다 긴 입력을 전달해 바로 뒤의 무결성 마커가 덮이는지 확인하세요.</p></section>`
+	body += handoffPanel("PCAP에서 추출한 "+values.ArtifactName, "CC-317 / E-0001 등록 점검에 사용된 CodeCure Diagnostic Utility", "기기 설명 버퍼를 넘는 입력으로 인접 스택 데이터를 변경해 진단 자료 코드 획득", "", "")
+	body += `<div class="grid two"><section class="panel"><p class="eyebrow">BEGINNER STACK BOF</p><h2>Windows x64 대상</h2><p>PCAP에서 추출한 PE32+ 실행 파일이 실제 대상입니다. 메뉴 <code>2</code>를 선택한 뒤 아래 80자의 입력을 기기 설명에 붙여 넣으세요. 주소 계산이나 디버거는 기본 풀이에 필요하지 않습니다.</p><code>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA</code><p>64바이트 버퍼를 넘은 부분이 인접한 무결성 마커를 변경하면 숨겨진 <code>unlock_debug()</code>가 실행됩니다.</p></section><section class="panel"><h2>Linux/macOS 보조 경로</h2><p>Linux x86-64용 동일 소스 빌드도 제공합니다. macOS 네이티브 동작은 보장하지 않으며 Docker 없는 macOS에서는 이 PWN 단계를 완료했다고 주장하지 않습니다.</p><a class="button" href="/missions/pwnable/linux">Linux 대상 다운로드</a></section></div><section class="panel"><p class="eyebrow">SUCCESS SIGNAL</p><h2>진단 자료 해제 코드</h2><p>실제 스택 버퍼 오버플로로 무결성 마커가 변경되면 프로그램이 이 로컬 서버에서 실행별 코드를 받아 출력합니다. 코드는 실행 파일에 평문으로 들어 있지 않습니다.</p><pre>2
+ 80개의 A 입력
+ 결과: DIAGNOSTIC MATERIAL CODE: CC-...</pre></section>`
 	body += `<section class="panel next-mission-card"><p class="eyebrow">NEXT MISSION</p><h2>FUZZING 자료로 이동</h2><p>터미널에서 <code>DIAGNOSTIC MATERIAL CODE</code>를 획득했다면 페이지를 새로고침할 필요가 없습니다. 아래 버튼은 클릭 시 서버의 최신 완료 상태를 확인하고 FUZZING 단계로 이동합니다.</p><a class="button" href="/missions/fuzzing">FUZZING 단계로 이동</a></section>`
 	if st.Completed["m4_pwn"] {
 		body += handoffPanel("unlock_debug()가 발급한 실행별 해제 코드", "동일한 CC-317 기기 등록 파서 테스트 자료의 접근 키", "코드로 AFL++ 패키지를 열고 실제 충돌 입력 탐색", "", "")
@@ -502,7 +504,7 @@ func (a *App) downloadLinuxDiagnostic(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *App) pwnUnlock(w http.ResponseWriter, r *http.Request) {
-	if r.Header.Get("X-CodeCure-Proof") != "ret2win-v1" {
+	if r.Header.Get("X-CodeCure-Proof") != "stack-overflow-v1" {
 		http.Error(w, "debug channel proof rejected", 403)
 		return
 	}
@@ -512,7 +514,7 @@ func (a *App) pwnUnlock(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "network evidence is not verified", 409)
 		return
 	}
-	_ = a.store.Complete("m4_pwn", "ret2win: unlock_debug()", "진단 자료 해제 코드")
+	_ = a.store.Complete("m4_pwn", "Stack BOF: 무결성 마커 덮어쓰기", "unlock_debug() 진단 자료 해제 코드")
 	_ = a.store.AddMessage(game.UnlockedMessage{ID: "m-fuzz", From: "김민준 · IT 담당자", Subject: "CC-317 · 등록 파서 테스트 자료", Body: "unlock_debug 해제 코드는 E-0001 단말 등록에 사용된 device_parser 테스트 자료와 연결됩니다. 코드로 자료를 열고 AFL++를 WSL2/Linux에서 실행해 충돌 입력을 찾으세요.", At: time.Now()})
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 	fmt.Fprintf(w, "DIAGNOSTIC MATERIAL CODE: %s\n", values.UnlockCode)
@@ -755,8 +757,8 @@ var hintText = map[string]string{
 	"m2-2": "같은 화면의 담당자 세션 확인란에 값을 붙여 넣으세요. 서버가 현재 활성 it_admin 세션과 직접 대조합니다.",
 	"m3-1": "Wireshark에서 HTTP 트래픽과 Content-Disposition 응답 헤더를 중심으로 보세요.",
 	"m3-2": "File → Export Objects → HTTP에서 PE 실행 파일(.exe)을 저장한 뒤 포털에 업로드하세요.",
-	"m4-1": "기기 설명 버퍼와 저장된 반환 주소 사이의 오프셋을 cyclic pattern 또는 디버거로 구하세요.",
-	"m4-2": "심볼 unlock_debug의 주소를 little-endian으로 넣어 saved RIP를 덮어쓰는 payload 파일을 만드세요.",
+	"m4-1": "메뉴 2의 기기 설명 버퍼는 64바이트입니다. 그보다 긴 입력은 바로 뒤의 스택 데이터를 덮습니다.",
+	"m4-2": "프로그램을 다시 실행해 메뉴 2를 선택한 뒤 A 80개를 붙여 넣으세요. 무결성 마커가 바뀌면 동적 CC-... 코드가 출력됩니다.",
 	"m5-1": "정상 seed의 6~7번 바이트는 little-endian payload length입니다.",
 	"m5-2": "WSL2에서 run_afl.sh를 실행하고 findings/default/crashes의 id: 파일을 reproduce.sh에 전달하세요.",
 	"m6-1": "crash_report의 PID와 시각을 먼저 적고 pslist와 netscan에서 같은 PID만 따라가세요.",
@@ -821,7 +823,7 @@ func objective(s game.State) string {
 		return "PCAP에서 진단 실행 파일 추출"
 	}
 	if !s.Completed["m4_pwn"] {
-		return "Stack BOF로 unlock_debug 실행"
+		return "Stack BOF로 무결성 마커 덮기"
 	}
 	if !s.Completed["m5_fuzz"] {
 		return "AFL++로 충돌 입력 탐색"
@@ -845,7 +847,7 @@ func objectiveDetail(s game.State) string {
 		return "감사 PCAP의 HTTP 객체를 내보내고 추출한 PE 파일을 검증하세요."
 	}
 	if !s.Completed["m4_pwn"] {
-		return "고정 길이 스택 버퍼의 저장 반환 주소를 숨겨진 함수로 덮어쓰세요."
+		return "64바이트 기기 설명 버퍼보다 긴 입력으로 인접 무결성 마커를 덮어쓰세요."
 	}
 	if !s.Completed["m5_fuzz"] {
 		return "해제한 자료를 WSL2에서 AFL++로 실행하고 SIGSEGV 입력을 제출하세요."
@@ -923,7 +925,7 @@ func evidenceTrail(s game.State) string {
 		{"m1_xss", "담당자 검토 세션", "Reflected XSS → cc_review_session"},
 		{"m2_admin", "보안 감사 기록", "it_admin 재사용 → it_audit.pcapng"},
 		{"m3_network", "HTTP 다운로드 객체", v.ArtifactName},
-		{"m4_pwn", "진단 자료 해제", "ret2win → 실행별 자료 코드"},
+		{"m4_pwn", "진단 자료 해제", "Stack BOF → 실행별 자료 코드"},
 		{"m5_fuzz", "파서 충돌 증거", "AFL++ crash → crash-evidence.zip"},
 		{"m6_dfir", "회장 등록 자산", "Event 4107 → " + v.RegistryID},
 		{"m7_final", "최종 기기 식별", v.FinalMaker + " " + v.FinalModel},

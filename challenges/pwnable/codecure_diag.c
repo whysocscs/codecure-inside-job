@@ -2,9 +2,10 @@
  * CodeCure Diagnostic Utility - intentionally vulnerable classroom target.
  *
  * This program is ONLY a localhost CTF artifact.  The oversized read in
- * enter_description() is intentional: learners overwrite the saved return
- * address with unlock_debug().  unlock_debug never launches a shell; it asks
- * the local CodeCure game server for the per-game material code and exits.
+ * enter_description() is intentional: learners overwrite an integrity marker
+ * placed directly after a fixed stack buffer.  The marker check calls the
+ * hidden unlock_debug() function, which only asks the local CodeCure game
+ * server for the per-game material code and exits.
  */
 #include <stdint.h>
 #include <stdio.h>
@@ -35,7 +36,7 @@ static void local_unlock_request(void) {
     const char request[] =
         "GET /api/pwn/unlock HTTP/1.1\r\n"
         "Host: 127.0.0.1:8087\r\n"
-        "X-CodeCure-Proof: ret2win-v1\r\n"
+        "X-CodeCure-Proof: stack-overflow-v1\r\n"
         "Connection: close\r\n\r\n";
     char response[4096];
     int used = 0;
@@ -82,10 +83,9 @@ static void local_unlock_request(void) {
 
 #if defined(_WIN32) && defined(__GNUC__)
 /*
- * A plain x64 Windows RET-to-function arrives without the stack state a CALL
- * would create.  This tiny teaching trampoline restores 16-byte alignment and
- * the 32-byte Win64 shadow space, then enters the no-return debug routine.
- * Learners still overwrite the saved return address directly with this symbol.
+ * Keep this tiny no-return trampoline usable both from the beginner integrity
+ * marker path and as an optional advanced RET-to-function exercise.  It restores
+ * 16-byte alignment and the 32-byte Win64 shadow space before the local request.
  */
 __attribute__((naked, noinline)) void unlock_debug(void) {
     __asm__("andq $-16, %rsp\n\t"
@@ -99,18 +99,32 @@ NOINLINE void unlock_debug(void) {
 }
 #endif
 
-NOINLINE static void enter_description(void) {
+#define DESCRIPTION_MARKER UINT64_C(0x434F444543555245)
+
+struct description_frame {
     char description[64];
+    volatile uint64_t integrity_marker;
+};
+
+NOINLINE static void enter_description(void) {
+    struct description_frame frame;
+    frame.integrity_marker = DESCRIPTION_MARKER;
     puts("Device description (max 64 bytes):");
     /* INTENTIONAL CWE-121: 512 bytes are read into a 64-byte stack buffer. */
-    char *got = fgets(description, 512, stdin);
-    if (got == NULL) puts("Input error.");
-    else puts("Description saved for the diagnostic run.");
+    if (fgets(frame.description, 512, stdin) == NULL) {
+        puts("Input error.");
+        return;
+    }
+    if (frame.integrity_marker != DESCRIPTION_MARKER) {
+        puts("[!] Stack buffer integrity marker overwritten.");
+        unlock_debug();
+    }
+    puts("Description saved for the diagnostic run.");
 }
 
 static void banner(void) {
     puts("====================================");
-    puts(" CodeCure Diagnostic Utility 1.7");
+    puts(" CodeCure Diagnostic Utility 1.8");
     puts("====================================");
     puts("1. Check diagnostic status");
     puts("2. Enter device description");

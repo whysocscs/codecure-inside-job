@@ -1,6 +1,6 @@
 # CODECURE: INSIDE JOB
 
-가상의 보안 회사 CodeCure를 배경으로 한 로컬 스토리형 보안 교육 CTF입니다. 정답 입력 퀴즈가 아니라 실제 Reflected XSS, 경로 제한 담당자 세션 재사용, PCAP HTTP 객체 추출, ret2win BOF, AFL++ 퍼징, DFIR 상관분석을 순서대로 수행합니다.
+가상의 보안 회사 CodeCure를 배경으로 한 로컬 스토리형 보안 교육 CTF입니다. 정답 입력 퀴즈가 아니라 실제 Reflected XSS, 경로 제한 담당자 세션 재사용, PCAP HTTP 객체 추출, 입문형 Stack BOF, AFL++ 퍼징, DFIR 상관분석을 순서대로 수행합니다.
 
 ## Windows 11 빠른 시작
 
@@ -21,7 +21,7 @@
 
 - Edge 또는 Chrome: 로컬 UI와 Reflected XSS 실행
 - Wireshark: PCAPNG의 HTTP 객체 내보내기
-- Windows x64 디버거 또는 WSL2의 GDB: BOF 스택/심볼 분석
+- 선택 사항인 Windows x64 디버거 또는 WSL2의 GDB: BOF 심화 분석
 - Windows 11의 WSL2 Ubuntu 24.04 x86-64: AFL++ 단계
 
 AFL++ 4.09c 실행 파일과 계측 대상은 퍼징 자료 ZIP에 포함됩니다. Ubuntu 24.04 x86-64에서는 AFL++를 별도로 설치하지 않아도 됩니다. 다른 Linux 배포판은 시스템 AFL++가 필요할 수 있습니다.
@@ -30,8 +30,8 @@ AFL++ 4.09c 실행 파일과 계측 대상은 퍼징 자료 ZIP에 포함됩니�
 
 | 플랫폼 | 게임 서버/UI | Reflected XSS | BOF | AFL++ | 완료 검증 |
 |---|---|---|---|---|---|
-| Windows 11 x64 | 지원 | Edge로 검증 | Windows PE ret2win 검증 | WSL2 Ubuntu 24.04 | 전체 검증 |
-| Linux x86-64 | 지원 | Edge/Chrome/Chromium 필요 | Linux ELF ret2win 검증 | 지원 | 개발 환경 서버 테스트 |
+| Windows 11 x64 | 지원 | Edge로 검증 | Windows PE Stack BOF 검증 | WSL2 Ubuntu 24.04 | 전체 검증 |
+| Linux x86-64 | 지원 | Edge/Chrome/Chromium 필요 | Linux ELF Stack BOF 검증 | 지원 | 개발 환경 서버 테스트 |
 | macOS | 서버 빌드 제공 | Edge/Chrome 탐색 구현 | 네이티브 미검증 | 네이티브 미지원 | 전체 완료를 주장하지 않음 |
 
 Windows PE에는 이 교육용 파일에만 ASLR/stack protector가 비활성화되어 있고 NX는 켜져 있습니다. 운영체제 전역 보안 설정을 변경하지 마세요.
@@ -43,7 +43,7 @@ Windows PE에는 이 교육용 파일에만 ASLR/stack protector가 비활성화
 3. 같은 화면의 `alert(document.cookie)`에서 실행별 `cc_review_session` 획득. 대화상자를 닫으면 화면에 복사용 입력칸이 나타남
 4. 문의 검토 화면의 담당자 세션 확인란에 획득한 값을 제출하고 서버의 실제 관리자 세션 검증 통과
 5. 실제 관리자 세션으로 `CC-317 / E-0001` 감사 PCAP을 내려받고 사건 문맥 뒤의 Windows 진단 실행 파일 추출
-6. 그 진단 프로그램의 BOF ret2win으로 동일 등록 파서 자료의 실행별 해제 코드 획득
+6. 그 진단 프로그램의 64바이트 스택 버퍼를 넘는 입력으로 인접 무결성 마커를 덮어 실행별 해제 코드 획득
 7. 코드로 AFL++ 자료를 열고 실제 SIGSEGV 입력을 탐색·재현해 충돌 시점 증거 복구
 8. 충돌 PID → 네트워크 게이트웨이 → Event 4107 → 등록 ID를 연결하고 기기 관리 시스템에서 제조사와 정확한 모델명 제출
 
