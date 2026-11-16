@@ -68,7 +68,7 @@ Go 1.22 이상:
 
 ```bash
 go test ./...
-go run ./cmd/codecure
+go run ./cmd/codecure -data-dir data
 ```
 
 릴리스 빌드:

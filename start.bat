@@ -12,5 +12,5 @@ if errorlevel 1 (
   exit /b 1
 )
 echo Development mode: building with the installed Go toolchain...
-go run ./cmd/codecure
+go run ./cmd/codecure -data-dir data
 
