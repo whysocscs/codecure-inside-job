@@ -1,0 +1,8 @@
+/build/
+/data/
+/.toolcache/
+/.code-symbol-index/
+/dist/
+*.log
+NUL
+
