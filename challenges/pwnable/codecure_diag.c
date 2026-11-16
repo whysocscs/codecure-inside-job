@@ -1,12 +1,12 @@
 /*
  * CodeCure Diagnostic Utility - intentionally vulnerable classroom target.
  *
- * This program is ONLY a localhost CTF artifact.  The oversized read in
+ * This program is ONLY a localhost CTF artifact.  The incorrect write limit in
  * enter_description() is intentional: learners overwrite an integrity marker
- * placed directly after a fixed stack buffer.  The marker check calls the
- * hidden unlock_debug() function, which only asks the local CodeCure game
- * server for the per-game material code and exits.
+ * placed directly after a fixed stack buffer.  The program visualizes that
+ * frame before the marker check calls the localhost-only unlock_debug().
  */
+#include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -106,15 +106,72 @@ struct description_frame {
     volatile uint64_t integrity_marker;
 };
 
+static void print_compiled_layout(void) {
+    puts("\n[Stack layout compiled into this binary]");
+    puts("  lower field offset");
+    printf("  +0x%02zx  description[64]  (%zu bytes)\n",
+           offsetof(struct description_frame, description),
+           sizeof(((struct description_frame *)0)->description));
+    printf("  +0x%02zx  integrity_marker (%zu bytes)\n",
+           offsetof(struct description_frame, integrity_marker),
+           sizeof(((struct description_frame *)0)->integrity_marker));
+    printf("  frame size: %zu bytes\n", sizeof(struct description_frame));
+    puts("  higher field offset");
+    puts("  Try option 2 with a short pattern, then increase it gradually.");
+}
+
+static size_t read_description_line(char *buffer, size_t incorrect_limit) {
+    size_t length = 0;
+    int ch;
+    /*
+     * INTENTIONAL CWE-121: the loop uses the size of the whole stack frame as
+     * its write limit instead of the 64-byte destination.  This keeps the lab
+     * stable while still allowing real writes into the adjacent marker.
+     */
+    while ((ch = getchar()) != '\n' && ch != EOF) {
+        if (length < incorrect_limit) buffer[length] = (char)ch;
+        length++;
+    }
+    if (length < incorrect_limit) buffer[length] = '\0';
+    return length;
+}
+
+static void print_live_stack(const struct description_frame *frame, size_t input_length) {
+    size_t filled = input_length < sizeof(frame->description)
+                        ? input_length
+                        : sizeof(frame->description);
+    size_t offset = (size_t)((const unsigned char *)&frame->integrity_marker -
+                             (const unsigned char *)&frame->description[0]);
+
+    puts("\n[Live stack frame after input]");
+    printf("  description     @ %p  offset +0\n", (const void *)&frame->description[0]);
+    printf("  integrity_marker@ %p  offset +%zu\n", (const void *)&frame->integrity_marker, offset);
+    fputs("  description     ", stdout);
+    for (size_t i = 0; i < sizeof(frame->description); i++) {
+        if (i % 8 == 0) putchar('[');
+        putchar(i < filled ? '#' : '.');
+        if (i % 8 == 7) putchar(']');
+    }
+    printf(" %zu/64\n", filled);
+
+    if (frame->integrity_marker == DESCRIPTION_MARKER) {
+        printf("  integrity_marker[INTACT]  0x%016llx\n",
+               (unsigned long long)frame->integrity_marker);
+        printf("  Distance to marker boundary: %zu byte(s)\n",
+               sizeof(frame->description) - filled);
+        puts("  Increase the input and observe where the next bytes will go.");
+    } else {
+        puts("  integrity_marker[OVERWRITTEN]");
+        puts("  The input crossed the 64-byte description boundary.");
+    }
+}
+
 NOINLINE static void enter_description(void) {
     struct description_frame frame;
     frame.integrity_marker = DESCRIPTION_MARKER;
     puts("Device description (max 64 bytes):");
-    /* INTENTIONAL CWE-121: 512 bytes are read into a 64-byte stack buffer. */
-    if (fgets(frame.description, 512, stdin) == NULL) {
-        puts("Input error.");
-        return;
-    }
+    size_t input_length = read_description_line(frame.description, sizeof(frame));
+    print_live_stack(&frame, input_length);
     if (frame.integrity_marker != DESCRIPTION_MARKER) {
         puts("[!] Stack buffer integrity marker overwritten.");
         unlock_debug();
@@ -124,9 +181,9 @@ NOINLINE static void enter_description(void) {
 
 static void banner(void) {
     puts("====================================");
-    puts(" CodeCure Diagnostic Utility 1.8");
+    puts(" CodeCure Diagnostic Utility 1.9");
     puts("====================================");
-    puts("1. Check diagnostic status");
+    puts("1. Inspect diagnostic stack layout");
     puts("2. Enter device description");
     puts("3. Exit");
     fputs("> ", stdout);
@@ -136,19 +193,25 @@ int main(void) {
     char choice[8];
     setvbuf(stdin, NULL, _IONBF, 0);
     setvbuf(stdout, NULL, _IONBF, 0);
-    banner();
-    if (fgets(choice, sizeof(choice), stdin) == NULL) return 1;
-    switch (atoi(choice)) {
-        case 1:
-            puts("Status: diagnostics ready; debug channel locked.");
-            break;
-        case 2:
-            enter_description();
-            break;
-        default:
-            puts("Goodbye.");
-            break;
+    for (;;) {
+        banner();
+        if (fgets(choice, sizeof(choice), stdin) == NULL) return 1;
+        switch (atoi(choice)) {
+            case 1:
+                puts("Status: diagnostics ready; debug channel locked.");
+                print_compiled_layout();
+                break;
+            case 2:
+                enter_description();
+                break;
+            case 3:
+                puts("Goodbye.");
+                return 0;
+            default:
+                puts("Choose 1, 2, or 3.");
+                break;
+        }
+        putchar('\n');
     }
-    return 0;
 }
 

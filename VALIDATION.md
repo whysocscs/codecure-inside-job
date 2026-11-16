@@ -21,7 +21,7 @@
 - `cc_lab_context`는 로그인 시 만료되고 새 XSS 흐름의 `document.cookie`에는 실제 `cc_review_session`만 나타나도록 구현 및 자동 검증
 - 담당자 세션 확인란의 임의값은 401, 현재 실행에서 발급된 담당자 세션은 303 및 관리자 대시보드 전환 확인
 - 생성 PCAPNG를 OS `file`이 pcapng 1.0으로 인식; 자체 TCP 재조립 테스트에서 PE SHA-256 일치
-- 개편한 Windows PE와 Linux ELF 양쪽에서 메뉴 2에 `A` 80개를 입력해 64바이트 스택 버퍼 뒤의 무결성 마커를 실제 덮고, `unlock_debug()`가 같은 실행별 코드 `CC-270b3f554c`를 출력하는 것까지 확인
+- 개편한 Windows PE와 Linux ELF 양쪽에서 메뉴 1의 실제 필드 오프셋(+0/+64), 메뉴 2의 16→32→48바이트 점유도와 남은 거리(48→32→16)를 확인. 관찰 결과로 64바이트 경계를 넘겨 무결성 마커를 실제 덮고, `unlock_debug()`가 같은 실행별 코드 `CC-270b3f554c`를 출력하는 것까지 확인
 - Windows PE: NX 유지, DYNAMIC_BASE/stack protector는 해당 파일 빌드에서만 비활성화
 - AFL++ 4.09c 15초 실행: 14,822 executions, unique crash 1, 재현 종료 상태 139
 - 배포 ZIP의 번들 AFL++로 5초 실행: 4,792 executions, unique crash 1, 재현 종료 상태 139

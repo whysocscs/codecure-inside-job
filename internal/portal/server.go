@@ -478,9 +478,7 @@ func (a *App) pwnableMission(w http.ResponseWriter, r *http.Request) {
 	values := game.ValuesFor(st)
 	body := `<section class="page-head"><p class="eyebrow">MISSION 04 · PWNABLE</p><h1>CodeCure Diagnostic Utility</h1><p>기기 설명의 64바이트 스택 버퍼보다 긴 입력을 전달해 바로 뒤의 무결성 마커가 덮이는지 확인하세요.</p></section>`
 	body += handoffPanel("PCAP에서 추출한 "+values.ArtifactName, "CC-317 / E-0001 등록 점검에 사용된 CodeCure Diagnostic Utility", "기기 설명 버퍼를 넘는 입력으로 인접 스택 데이터를 변경해 진단 자료 코드 획득", "", "")
-	body += `<div class="grid two"><section class="panel"><p class="eyebrow">BEGINNER STACK BOF</p><h2>Windows x64 대상</h2><p>PCAP에서 추출한 PE32+ 실행 파일이 실제 대상입니다. 메뉴 <code>2</code>를 선택한 뒤 아래 80자의 입력을 기기 설명에 붙여 넣으세요. 주소 계산이나 디버거는 기본 풀이에 필요하지 않습니다.</p><code>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA</code><p>64바이트 버퍼를 넘은 부분이 인접한 무결성 마커를 변경하면 숨겨진 <code>unlock_debug()</code>가 실행됩니다.</p></section><section class="panel"><h2>Linux/macOS 보조 경로</h2><p>Linux x86-64용 동일 소스 빌드도 제공합니다. macOS 네이티브 동작은 보장하지 않으며 Docker 없는 macOS에서는 이 PWN 단계를 완료했다고 주장하지 않습니다.</p><a class="button" href="/missions/pwnable/linux">Linux 대상 다운로드</a></section></div><section class="panel"><p class="eyebrow">SUCCESS SIGNAL</p><h2>진단 자료 해제 코드</h2><p>실제 스택 버퍼 오버플로로 무결성 마커가 변경되면 프로그램이 이 로컬 서버에서 실행별 코드를 받아 출력합니다. 코드는 실행 파일에 평문으로 들어 있지 않습니다.</p><pre>2
- 80개의 A 입력
- 결과: DIAGNOSTIC MATERIAL CODE: CC-...</pre></section>`
+	body += `<div class="grid two"><section class="panel"><p class="eyebrow">DISCOVERY MODE · BEGINNER BOF</p><h2>프로그램이 스택을 직접 보여줍니다</h2><ol><li>먼저 메뉴 <code>1</code>을 선택해 컴파일된 프레임의 필드와 크기를 확인합니다.</li><li>메뉴 <code>2</code>에서 짧은 입력부터 시작합니다. 예를 들어 <code>A</code> 16개를 넣습니다.</li><li>출력되는 실시간 스택 지도에서 채워진 칸과 마커까지 남은 거리를 확인합니다.</li><li>같은 프로그램에서 입력을 조금씩 늘리며 어느 경계에서 다음 필드가 바뀌는지 관찰합니다.</li></ol><p>프로그램은 성공 전까지 메뉴로 돌아오므로 매번 다시 실행할 필요가 없습니다. 주소 계산이나 디버거도 기본 풀이에 필요하지 않습니다.</p></section><section class="panel"><p class="eyebrow">LIVE STACK MAP</p><h2>관찰 결과 예시</h2><pre>description[64]&#10;[########][########][........] ... 16/64&#10;integrity_marker[8]  [INTACT]&#10;Distance to marker boundary: 48 byte(s)</pre><p><code>#</code>은 입력이 차지한 칸, <code>.</code>은 아직 비어 있는 칸입니다. 남은 거리를 보고 다음 입력 길이를 스스로 결정하세요.</p><a class="button" href="/missions/pwnable/linux">Linux 대상 다운로드</a></section></div><section class="panel"><p class="eyebrow">SUCCESS SIGNAL</p><h2>마커 경계를 넘으면 해제 코드가 출력됩니다</h2><p>입력이 <code>description</code>의 끝을 넘어 인접한 <code>integrity_marker</code>를 실제로 변경하면 숨겨진 <code>unlock_debug()</code>가 실행됩니다. 코드는 로컬 서버에서 받아오며 실행 파일에 평문으로 들어 있지 않습니다.</p><pre>integrity_marker[OVERWRITTEN]&#10;[!] Stack buffer integrity marker overwritten.&#10;DIAGNOSTIC MATERIAL CODE: CC-...</pre></section>`
 	body += `<section class="panel next-mission-card"><p class="eyebrow">NEXT MISSION</p><h2>FUZZING 자료로 이동</h2><p>터미널에서 <code>DIAGNOSTIC MATERIAL CODE</code>를 획득했다면 페이지를 새로고침할 필요가 없습니다. 아래 버튼은 클릭 시 서버의 최신 완료 상태를 확인하고 FUZZING 단계로 이동합니다.</p><a class="button" href="/missions/fuzzing">FUZZING 단계로 이동</a></section>`
 	if st.Completed["m4_pwn"] {
 		body += handoffPanel("unlock_debug()가 발급한 실행별 해제 코드", "동일한 CC-317 기기 등록 파서 테스트 자료의 접근 키", "코드로 AFL++ 패키지를 열고 실제 충돌 입력 탐색", "", "")
@@ -757,8 +755,8 @@ var hintText = map[string]string{
 	"m2-2": "같은 화면의 담당자 세션 확인란에 값을 붙여 넣으세요. 서버가 현재 활성 it_admin 세션과 직접 대조합니다.",
 	"m3-1": "Wireshark에서 HTTP 트래픽과 Content-Disposition 응답 헤더를 중심으로 보세요.",
 	"m3-2": "File → Export Objects → HTTP에서 PE 실행 파일(.exe)을 저장한 뒤 포털에 업로드하세요.",
-	"m4-1": "메뉴 2의 기기 설명 버퍼는 64바이트입니다. 그보다 긴 입력은 바로 뒤의 스택 데이터를 덮습니다.",
-	"m4-2": "프로그램을 다시 실행해 메뉴 2를 선택한 뒤 A 80개를 붙여 넣으세요. 무결성 마커가 바뀌면 동적 CC-... 코드가 출력됩니다.",
+	"m4-1": "먼저 프로그램 메뉴 1을 선택하세요. 이 바이너리에 컴파일된 description과 integrity_marker의 실제 필드 오프셋이 표시됩니다.",
+	"m4-2": "메뉴 2에서 A 16개부터 시작해 16개씩 늘려 보세요. 매번 표시되는 Distance to marker boundary가 0에 가까워지는 과정을 관찰하면 필요한 길이를 알 수 있습니다.",
 	"m5-1": "정상 seed의 6~7번 바이트는 little-endian payload length입니다.",
 	"m5-2": "WSL2에서 run_afl.sh를 실행하고 findings/default/crashes의 id: 파일을 reproduce.sh에 전달하세요.",
 	"m6-1": "crash_report의 PID와 시각을 먼저 적고 pslist와 netscan에서 같은 PID만 따라가세요.",

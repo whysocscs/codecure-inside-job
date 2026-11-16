@@ -192,6 +192,11 @@ func TestPwnablePageHasNoRefreshFuzzingTransition(t *testing.T) {
 	if page.Code != http.StatusOK || !strings.Contains(page.Body.String(), `href="/missions/fuzzing"`) || !strings.Contains(page.Body.String(), "페이지를 새로고침할 필요가 없습니다") {
 		t.Fatal("PWNABLE page did not expose the no-refresh FUZZING transition")
 	}
+	if !strings.Contains(page.Body.String(), "프로그램이 스택을 직접 보여줍니다") ||
+		!strings.Contains(page.Body.String(), "Distance to marker boundary") ||
+		strings.Contains(page.Body.String(), "A 80개") {
+		t.Fatal("PWNABLE page did not expose discovery-based stack guidance")
+	}
 	locked := request(t, a, http.MethodGet, "/missions/fuzzing", nil, adminCookie(a))
 	if locked.Code != http.StatusForbidden {
 		t.Fatalf("FUZZING opened before PWNABLE completion: %d", locked.Code)

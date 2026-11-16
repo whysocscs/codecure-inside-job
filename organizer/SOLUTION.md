@@ -42,15 +42,16 @@
 
 ## PWNABLE
 
-현재 기본 문제는 입문형 Stack BOF입니다. 메뉴 2의 64바이트 `description` 바로 뒤에 8바이트 무결성 마커가 있으며, 긴 입력이 마커를 바꾸면 실제 숨겨진 `unlock_debug()`가 실행됩니다.
+현재 기본 문제는 관찰형 입문 Stack BOF입니다. 메뉴 1은 실제 컴파일된 `description[64]`과 8바이트 무결성 마커의 오프셋을 표시하고, 메뉴 2는 입력할 때마다 런타임 주소·버퍼 점유도·마커까지 남은 거리를 출력합니다. 프로그램은 성공 전까지 메뉴로 돌아옵니다.
 
 권장 풀이:
 
-1. 프로그램을 실행하고 메뉴 `2` 선택
-2. `A` 80개 입력
-3. `[!] Stack buffer integrity marker overwritten.` 확인
-4. `unlock_debug()`가 `127.0.0.1:8087/api/pwn/unlock`에 `stack-overflow-v1` 증명을 전송
-5. 실행별 `DIAGNOSTIC MATERIAL CODE: CC-...` 획득
+1. 메뉴 `1`에서 `description`이 64바이트이고 마커가 오프셋 64에 있음을 확인
+2. 메뉴 `2`에서 `A` 16개, 32개, 48개처럼 점진적으로 입력
+3. 실시간 지도와 `Distance to marker boundary`가 줄어드는 것을 관찰
+4. 관찰 결과에 따라 `A` 64개를 입력해 `integrity_marker[OVERWRITTEN]` 확인
+5. `unlock_debug()`가 `127.0.0.1:8087/api/pwn/unlock`에 `stack-overflow-v1` 증명을 전송
+6. 실행별 `DIAGNOSTIC MATERIAL CODE: CC-...` 획득
 
 주소 계산과 saved RIP 덮어쓰기는 기본 성공 조건이 아닙니다. 함수 심볼과 스택 보호기 비활성 빌드는 유지되므로 고급 수업에서는 별도의 ret2win 확장 분석을 진행할 수 있습니다.
 
