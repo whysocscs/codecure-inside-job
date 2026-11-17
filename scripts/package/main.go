@@ -26,7 +26,7 @@ func main() {
 	releases := []release{
 		{"codecure-inside-job-windows-amd64", map[string]string{"codecure.exe": "build/codecure.exe", "start.bat": "start.bat", "README.md": "README.md", "THIRD_PARTY_NOTICES.md": "THIRD_PARTY_NOTICES.md"}},
 		{"codecure-inside-job-linux-amd64", map[string]string{"codecure": "build/codecure-linux-amd64", "start.sh": "start.sh", "README.md": "README.md", "THIRD_PARTY_NOTICES.md": "THIRD_PARTY_NOTICES.md"}},
-		{"codecure-inside-job-macos-unverified", map[string]string{"codecure-darwin-amd64": "build/codecure-darwin-amd64", "codecure-darwin-arm64": "build/codecure-darwin-arm64", "start.command": "start.command", "README.md": "README.md", "THIRD_PARTY_NOTICES.md": "THIRD_PARTY_NOTICES.md"}},
+		{"codecure-inside-job-macos-unverified", map[string]string{"codecure-darwin-amd64": "build/codecure-darwin-amd64", "codecure-darwin-arm64": "build/codecure-darwin-arm64", "start.command": "start.command", "README.md": "README_MAC.md", "THIRD_PARTY_NOTICES.md": "THIRD_PARTY_NOTICES.md"}},
 	}
 	var sums []string
 	for _, rel := range releases {
